@@ -1,0 +1,719 @@
+{
+  "_description": "WASAC & REG Utility Billing — every API endpoint with sample request data. Use Authorization: Bearer {accessToken} for protected routes.",
+  "baseUrl": "http://localhost:8080",
+  "sampleCredentials": {
+    "_comment": "Default admin is seeded from .env (ADMIN_EMAIL / ADMIN_PASSWORD) on first boot.",
+    "admin": {
+      "email": "raphaelnibishaka@gmail.com",
+      "password": "Admin@12345"
+    },
+    "customer": {
+      "email": "jean.uwimana@email.com",
+      "password": "SecurePass1"
+    }
+  },
+  "sampleIds": {
+    "_comment": "Replace with real IDs from your database after creating records.",
+    "userId": 2,
+    "customerId": 1,
+    "meterId": 1,
+    "readingId": 1,
+    "billId": 1,
+    "paymentId": 1,
+    "tariffId": 1,
+    "notificationId": 1,
+    "billReference": "BILL-2026-00001"
+  },
+  "enums": {
+    "BillStatus": ["PENDING", "APPROVED", "PAID", "OVERDUE"],
+    "CustomerStatus": ["ACTIVE", "INACTIVE"],
+    "MeterStatus": ["ACTIVE", "INACTIVE"],
+    "MeterType": ["WATER", "ELECTRICITY"],
+    "PaymentMethod": ["CASH", "MOBILE_MONEY", "BANK_TRANSFER", "CARD"],
+    "RoleName": ["ROLE_ADMIN", "ROLE_OPERATOR", "ROLE_FINANCE", "ROLE_CUSTOMER"],
+    "TariffType": ["FLAT_RATE", "TIER_BASED"],
+    "UserStatus": ["ACTIVE", "INACTIVE"]
+  },
+  "endpoints": {
+    "authentication": [
+      {
+        "name": "Register Customer",
+        "method": "POST",
+        "path": "/api/auth/register",
+        "auth": false,
+        "roles": "Public — always creates ROLE_CUSTOMER",
+        "body": {
+          "firstName": "Jean",
+          "lastName": "Uwimana",
+          "email": "jean.uwimana@email.com",
+          "phoneNumber": "+250788123456",
+          "password": "SecurePass1"
+        }
+      },
+      {
+        "name": "Login",
+        "method": "POST",
+        "path": "/api/auth/login",
+        "auth": false,
+        "roles": "Public",
+        "body": {
+          "email": "raphaelnibishaka@gmail.com",
+          "password": "Admin@12345"
+        }
+      },
+      {
+        "name": "Verify Account (email OTP)",
+        "method": "POST",
+        "path": "/api/auth/verify-account",
+        "auth": false,
+        "roles": "Public — use OTP from registration email",
+        "body": {
+          "email": "jean.uwimana@email.com",
+          "password": "SecurePass1",
+          "otp": "482916"
+        }
+      },
+      {
+        "name": "Resend Verification OTP",
+        "method": "POST",
+        "path": "/api/auth/resend-verification-otp",
+        "auth": false,
+        "roles": "Public",
+        "body": {
+          "email": "jean.uwimana@email.com"
+        }
+      },
+      {
+        "name": "Complete First Login (staff temp password)",
+        "method": "POST",
+        "path": "/api/auth/complete-first-login",
+        "auth": false,
+        "roles": "Public — admin-created staff users only",
+        "body": {
+          "email": "operator@wasac.rw",
+          "currentPassword": "TempPass1a",
+          "newPassword": "OperatorPass1"
+        }
+      },
+      {
+        "name": "Refresh Token",
+        "method": "POST",
+        "path": "/api/auth/refresh",
+        "auth": false,
+        "roles": "Public — pass refresh token in body",
+        "body": {
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.example.refresh.token"
+        }
+      },
+      {
+        "name": "Logout",
+        "method": "POST",
+        "path": "/api/auth/logout",
+        "auth": false,
+        "roles": "Public — revokes refresh token",
+        "body": {
+          "refreshToken": "eyJhbGciOiJIUzI1NiJ9.example.refresh.token"
+        }
+      },
+      {
+        "name": "Forgot Password",
+        "method": "POST",
+        "path": "/api/auth/forgot-password",
+        "auth": false,
+        "roles": "Public",
+        "body": {
+          "email": "jean.uwimana@email.com"
+        }
+      },
+      {
+        "name": "Resend Password Reset OTP",
+        "method": "POST",
+        "path": "/api/auth/resend-otp",
+        "auth": false,
+        "roles": "Public",
+        "body": {
+          "email": "jean.uwimana@email.com"
+        }
+      },
+      {
+        "name": "Reset Password",
+        "method": "POST",
+        "path": "/api/auth/reset-password",
+        "auth": false,
+        "roles": "Public — OTP from forgot-password email",
+        "body": {
+          "email": "jean.uwimana@email.com",
+          "otp": "739201",
+          "newPassword": "NewSecurePass1"
+        }
+      },
+      {
+        "name": "Get Current User",
+        "method": "GET",
+        "path": "/api/auth/me",
+        "auth": true,
+        "roles": "Any authenticated user",
+        "body": null
+      },
+      {
+        "name": "Change Password",
+        "method": "POST",
+        "path": "/api/auth/change-password",
+        "auth": true,
+        "roles": "Any authenticated user",
+        "body": {
+          "currentPassword": "SecurePass1",
+          "newPassword": "UpdatedPass1"
+        }
+      }
+    ],
+    "users": [
+      {
+        "name": "Create Staff User",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": true,
+        "roles": "ADMIN only — ROLE_CUSTOMER is blocked",
+        "body": {
+          "firstName": "Alice",
+          "lastName": "Operator",
+          "email": "operator@wasac.rw",
+          "phoneNumber": "+250788111111",
+          "password": "OperatorPass1",
+          "role": "ROLE_OPERATOR",
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "name": "Create Finance User (auto-generated password)",
+        "method": "POST",
+        "path": "/api/users",
+        "auth": true,
+        "roles": "ADMIN only",
+        "body": {
+          "firstName": "Bob",
+          "lastName": "Finance",
+          "email": "finance@wasac.rw",
+          "phoneNumber": "+250788222222",
+          "role": "ROLE_FINANCE",
+          "status": "ACTIVE"
+        }
+      },
+      {
+        "name": "List All Users",
+        "method": "GET",
+        "path": "/api/users",
+        "auth": true,
+        "roles": "ADMIN",
+        "body": null
+      },
+      {
+        "name": "Get User By ID",
+        "method": "GET",
+        "path": "/api/users/{id}",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Update User Status",
+        "method": "PUT",
+        "path": "/api/users/{id}/status?status=INACTIVE",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "id": 3 },
+        "queryParams": { "status": "INACTIVE" },
+        "body": null
+      }
+    ],
+    "customers": [
+      {
+        "name": "Create Customer (admin)",
+        "method": "POST",
+        "path": "/api/customers",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": {
+          "fullName": "Marie Mukamana",
+          "nationalId": "1199887766554433",
+          "email": "marie.mukamana@email.com",
+          "phoneNumber": "+250788333333",
+          "address": "KN 4 Ave, Kigali, Rwanda",
+          "status": "ACTIVE",
+          "userId": null
+        }
+      },
+      {
+        "name": "Update Customer",
+        "method": "PUT",
+        "path": "/api/customers/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "pathParams": { "id": 1 },
+        "body": {
+          "fullName": "Marie Mukamana",
+          "nationalId": "1199887766554433",
+          "email": "marie.mukamana@email.com",
+          "phoneNumber": "+250788333333",
+          "address": "KN 5 Ave, Kigali, Rwanda",
+          "status": "ACTIVE",
+          "userId": 2
+        }
+      },
+      {
+        "name": "List All Customers",
+        "method": "GET",
+        "path": "/api/customers",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, OPERATOR",
+        "body": null
+      },
+      {
+        "name": "Get My Customer Profile",
+        "method": "GET",
+        "path": "/api/customers/me",
+        "auth": true,
+        "roles": "CUSTOMER",
+        "body": null
+      },
+      {
+        "name": "Onboard Customer (self-service after register)",
+        "method": "POST",
+        "path": "/api/customers/onboard",
+        "auth": true,
+        "roles": "CUSTOMER",
+        "body": {
+          "fullName": "Jean Uwimana",
+          "nationalId": "1199887766554432",
+          "address": "KG 15 Ave, Kigali, Rwanda"
+        }
+      },
+      {
+        "name": "Search Customer By National ID",
+        "method": "GET",
+        "path": "/api/customers/search?nationalId=1199887766554433",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, OPERATOR",
+        "queryParams": { "nationalId": "1199887766554433" },
+        "body": null
+      },
+      {
+        "name": "Update Customer Status",
+        "method": "PUT",
+        "path": "/api/customers/{id}/status?status=INACTIVE",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "pathParams": { "id": 1 },
+        "queryParams": { "status": "INACTIVE" },
+        "body": null
+      },
+      {
+        "name": "Get Customer By ID",
+        "method": "GET",
+        "path": "/api/customers/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, OPERATOR, CUSTOMER (own record only)",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Customer Profile By User ID",
+        "method": "GET",
+        "path": "/api/customers/profile/{userId}",
+        "auth": true,
+        "roles": "CUSTOMER (own userId only)",
+        "pathParams": { "userId": 2 },
+        "body": null
+      }
+    ],
+    "meters": [
+      {
+        "name": "Create Meter",
+        "method": "POST",
+        "path": "/api/meters",
+        "auth": true,
+        "roles": "ADMIN",
+        "body": {
+          "meterNumber": "WTR-001-2026",
+          "meterType": "WATER",
+          "installationDate": "2026-01-15",
+          "status": "ACTIVE",
+          "customerId": 1
+        }
+      },
+      {
+        "name": "Update Meter",
+        "method": "PUT",
+        "path": "/api/meters/{id}",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "id": 1 },
+        "body": {
+          "meterNumber": "WTR-001-2026",
+          "meterType": "WATER",
+          "installationDate": "2026-01-15",
+          "status": "ACTIVE",
+          "customerId": 1
+        }
+      },
+      {
+        "name": "List All Meters",
+        "method": "GET",
+        "path": "/api/meters",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE",
+        "body": null
+      },
+      {
+        "name": "Get Meter By Number",
+        "method": "GET",
+        "path": "/api/meters/number/{meterNumber}",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE, CUSTOMER",
+        "pathParams": { "meterNumber": "WTR-001-2026" },
+        "body": null
+      },
+      {
+        "name": "Update Meter Status",
+        "method": "PUT",
+        "path": "/api/meters/{id}/status?status=INACTIVE",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "id": 1 },
+        "queryParams": { "status": "INACTIVE" },
+        "body": null
+      },
+      {
+        "name": "Get Meter By ID",
+        "method": "GET",
+        "path": "/api/meters/{id}",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE, CUSTOMER",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Meters By Customer",
+        "method": "GET",
+        "path": "/api/meters/customer/{customerId}",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE, CUSTOMER",
+        "pathParams": { "customerId": 1 },
+        "body": null
+      }
+    ],
+    "meterReadings": [
+      {
+        "name": "Capture Meter Reading",
+        "method": "POST",
+        "path": "/api/meter-readings",
+        "auth": true,
+        "roles": "OPERATOR",
+        "body": {
+          "meterId": 1,
+          "currentReading": 1250.50,
+          "readingDate": "2026-05-01"
+        }
+      },
+      {
+        "name": "List All Readings",
+        "method": "GET",
+        "path": "/api/meter-readings",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE",
+        "body": null
+      },
+      {
+        "name": "List Unbilled Readings",
+        "method": "GET",
+        "path": "/api/meter-readings/unbilled",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      },
+      {
+        "name": "Get Readings By Meter",
+        "method": "GET",
+        "path": "/api/meter-readings/meter/{meterId}",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE",
+        "pathParams": { "meterId": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Reading By ID",
+        "method": "GET",
+        "path": "/api/meter-readings/{id}",
+        "auth": true,
+        "roles": "ADMIN, OPERATOR, FINANCE",
+        "pathParams": { "id": 1 },
+        "body": null
+      }
+    ],
+    "tariffs": [
+      {
+        "name": "Create Flat-Rate Tariff",
+        "method": "POST",
+        "path": "/api/tariffs",
+        "auth": true,
+        "roles": "ADMIN",
+        "body": {
+          "tariffName": "Water Flat Rate 2026",
+          "meterType": "WATER",
+          "tariffType": "FLAT_RATE",
+          "fixedCharge": 1500.00,
+          "vatPercentage": 18.00,
+          "penaltyPercentage": 5.00,
+          "flatRatePerUnit": 350.00,
+          "effectiveFrom": "2026-01-01",
+          "tiers": null
+        }
+      },
+      {
+        "name": "Create Tier-Based Tariff",
+        "method": "POST",
+        "path": "/api/tariffs",
+        "auth": true,
+        "roles": "ADMIN",
+        "body": {
+          "tariffName": "Electricity Tiered 2026",
+          "meterType": "ELECTRICITY",
+          "tariffType": "TIER_BASED",
+          "fixedCharge": 2000.00,
+          "vatPercentage": 18.00,
+          "penaltyPercentage": 5.00,
+          "flatRatePerUnit": null,
+          "effectiveFrom": "2026-01-01",
+          "tiers": [
+            { "minUnit": 0, "maxUnit": 50, "ratePerUnit": 120.00 },
+            { "minUnit": 51, "maxUnit": 200, "ratePerUnit": 180.00 },
+            { "minUnit": 201, "maxUnit": null, "ratePerUnit": 250.00 }
+          ]
+        }
+      },
+      {
+        "name": "List All Tariffs",
+        "method": "GET",
+        "path": "/api/tariffs",
+        "auth": true,
+        "roles": "ADMIN",
+        "body": null
+      },
+      {
+        "name": "Get Active Tariff",
+        "method": "GET",
+        "path": "/api/tariffs/active?meterType=WATER&date=2026-05-01",
+        "auth": true,
+        "roles": "ADMIN",
+        "queryParams": { "meterType": "WATER", "date": "2026-05-01" },
+        "body": null
+      },
+      {
+        "name": "Get Tariff By ID",
+        "method": "GET",
+        "path": "/api/tariffs/{id}",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Tariffs By Meter Type",
+        "method": "GET",
+        "path": "/api/tariffs/type/{meterType}",
+        "auth": true,
+        "roles": "ADMIN",
+        "pathParams": { "meterType": "WATER" },
+        "body": null
+      }
+    ],
+    "bills": [
+      {
+        "name": "Generate Bill From Reading",
+        "method": "POST",
+        "path": "/api/bills/generate",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": {
+          "readingId": 1,
+          "dueDays": 30
+        }
+      },
+      {
+        "name": "Approve Bill",
+        "method": "PUT",
+        "path": "/api/bills/{id}/approve",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "List All Bills",
+        "method": "GET",
+        "path": "/api/bills",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      },
+      {
+        "name": "List Bills By Status",
+        "method": "GET",
+        "path": "/api/bills/status/{status}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "pathParams": { "status": "PENDING" },
+        "body": null
+      },
+      {
+        "name": "List Overdue Bills",
+        "method": "GET",
+        "path": "/api/bills/overdue",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      },
+      {
+        "name": "Mark Overdue Bills (apply penalties)",
+        "method": "POST",
+        "path": "/api/bills/mark-overdue",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      },
+      {
+        "name": "Cancel Pending Bill",
+        "method": "DELETE",
+        "path": "/api/bills/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Bill By ID",
+        "method": "GET",
+        "path": "/api/bills/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "id": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Bill By Reference",
+        "method": "GET",
+        "path": "/api/bills/reference/{reference}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "reference": "BILL-2026-00001" },
+        "body": null
+      },
+      {
+        "name": "Get Bills By Customer",
+        "method": "GET",
+        "path": "/api/bills/customer/{customerId}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "customerId": 1 },
+        "body": null
+      }
+    ],
+    "payments": [
+      {
+        "name": "Record Payment",
+        "method": "POST",
+        "path": "/api/payments",
+        "auth": true,
+        "roles": "FINANCE",
+        "body": {
+          "billReference": "BILL-2026-00001",
+          "amountPaid": 15000.00,
+          "paymentMethod": "MOBILE_MONEY",
+          "paymentDate": "2026-05-15",
+          "transactionReference": "MM-20260515-001"
+        }
+      },
+      {
+        "name": "List All Payments",
+        "method": "GET",
+        "path": "/api/payments",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      },
+      {
+        "name": "Get Payments By Bill",
+        "method": "GET",
+        "path": "/api/payments/bill/{billId}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "billId": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Payments By Customer",
+        "method": "GET",
+        "path": "/api/payments/customer/{customerId}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "customerId": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Payment By ID",
+        "method": "GET",
+        "path": "/api/payments/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "id": 1 },
+        "body": null
+      }
+    ],
+    "notifications": [
+      {
+        "name": "Get Notifications By Customer",
+        "method": "GET",
+        "path": "/api/notifications/customer/{customerId}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "customerId": 1 },
+        "body": null
+      },
+      {
+        "name": "Get Notification By ID",
+        "method": "GET",
+        "path": "/api/notifications/{id}",
+        "auth": true,
+        "roles": "ADMIN, FINANCE, CUSTOMER",
+        "pathParams": { "id": 1 },
+        "body": null
+      }
+    ],
+    "dashboard": [
+      {
+        "name": "Dashboard Stats",
+        "method": "GET",
+        "path": "/api/dashboard/stats",
+        "auth": true,
+        "roles": "ADMIN, FINANCE",
+        "body": null
+      }
+    ]
+  },
+  "recommendedTestFlow": [
+    "1. POST /api/auth/login (admin) → save accessToken",
+    "2. POST /api/customers (admin creates billing customer)",
+    "3. POST /api/meters (admin assigns meter to customer)",
+    "4. POST /api/tariffs (admin configures tariff)",
+    "5. POST /api/auth/login (operator) → operator token",
+    "6. POST /api/meter-readings (operator captures reading)",
+    "7. POST /api/auth/login (finance) → finance token",
+    "8. POST /api/bills/generate → PUT /api/bills/{id}/approve",
+    "9. POST /api/payments (finance records payment)",
+    "10. GET /api/notifications/customer/{customerId}",
+    "--- Customer self-service ---",
+    "A. POST /api/auth/register → verify-account → onboard",
+    "B. GET /api/customers/me, GET /api/bills/customer/{id}"
+  ]
+}
