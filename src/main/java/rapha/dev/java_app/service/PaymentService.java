@@ -14,8 +14,10 @@ import rapha.dev.java_app.dto.response.PaymentResponse;
 import rapha.dev.java_app.exception.BusinessRuleException;
 import rapha.dev.java_app.exception.ResourceNotFoundException;
 import rapha.dev.java_app.security.CustomerAccessGuard;
+import rapha.dev.java_app.util.BillingFormatUtils;
 import rapha.dev.java_app.util.EntityMapper;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -25,6 +27,7 @@ public class PaymentService {
     private final PaymentRepository paymentRepository;
     private final BillRepository billRepository;
     private final CustomerAccessGuard customerAccessGuard;
+    private final EmailService emailService;
 
     /**
      * Persists an approved payment. Outstanding balance, bill status, and customer
@@ -59,7 +62,32 @@ public class PaymentService {
         Payment savedPayment = paymentRepository.save(payment);
         billRepository.flush();
 
+        Bill updatedBill = billRepository.findById(bill.getId()).orElse(bill);
+        sendPaymentEmail(updatedBill, savedPayment.getAmountPaid());
+
         return EntityMapper.toPaymentResponse(savedPayment);
+    }
+
+    private void sendPaymentEmail(Bill bill, BigDecimal amountPaid) {
+        String customerEmail = bill.getCustomer().getEmail();
+        String customerName = bill.getCustomer().getFullName();
+        String amountFrw = BillingFormatUtils.formatFrw(amountPaid);
+
+        if (bill.getStatus() == BillStatus.PAID) {
+            emailService.sendPaymentCompleteEmail(
+                    customerEmail,
+                    customerName,
+                    BillingFormatUtils.billingPeriod(bill.getBillingMonth(), bill.getBillingYear()),
+                    BillingFormatUtils.formatFrw(bill.getTotalAmount())
+            );
+        } else {
+            emailService.sendPaymentReceivedEmail(
+                    customerEmail,
+                    customerName,
+                    amountFrw,
+                    bill.getBillReference()
+            );
+        }
     }
 
     @Transactional(readOnly = true)

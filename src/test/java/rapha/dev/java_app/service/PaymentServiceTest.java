@@ -44,6 +44,8 @@ class PaymentServiceTest {
     private BillRepository billRepository;
     @Mock
     private CustomerAccessGuard customerAccessGuard;
+    @Mock
+    private EmailService emailService;
 
     @InjectMocks
     private PaymentService paymentService;
@@ -61,13 +63,19 @@ class PaymentServiceTest {
     }
 
     @Test
-    void recordPayment_success() {
+    void recordPayment_success_partialPaymentEmail() {
         when(billRepository.findByBillReference(bill.getBillReference())).thenReturn(Optional.of(bill));
         when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
             Payment payment = invocation.getArgument(0);
             payment.setId(60L);
             return payment;
         });
+        Bill updatedBill = TestFixtures.approvedBill(
+                bill.getCustomer(), bill.getMeter(), bill.getReading(), bill.getTariff());
+        updatedBill.setId(bill.getId());
+        updatedBill.setBillReference(bill.getBillReference());
+        updatedBill.setOutstandingBalance(BigDecimal.valueOf(11830));
+        when(billRepository.findById(bill.getId())).thenReturn(Optional.of(updatedBill));
 
         PaymentRequest request = new PaymentRequest(
                 bill.getBillReference(),
@@ -81,6 +89,46 @@ class PaymentServiceTest {
 
         assertThat(response.amountPaid()).isEqualByComparingTo("10000");
         verify(billRepository).flush();
+        verify(emailService).sendPaymentReceivedEmail(
+                bill.getCustomer().getEmail(),
+                bill.getCustomer().getFullName(),
+                "10,000.00",
+                bill.getBillReference()
+        );
+    }
+
+    @Test
+    void recordPayment_success_fullPaymentEmail() {
+        when(billRepository.findByBillReference(bill.getBillReference())).thenReturn(Optional.of(bill));
+        when(paymentRepository.save(any(Payment.class))).thenAnswer(invocation -> {
+            Payment payment = invocation.getArgument(0);
+            payment.setId(60L);
+            return payment;
+        });
+        Bill paidBill = TestFixtures.approvedBill(
+                bill.getCustomer(), bill.getMeter(), bill.getReading(), bill.getTariff());
+        paidBill.setId(bill.getId());
+        paidBill.setBillReference(bill.getBillReference());
+        paidBill.setStatus(BillStatus.PAID);
+        paidBill.setOutstandingBalance(BigDecimal.ZERO);
+        when(billRepository.findById(bill.getId())).thenReturn(Optional.of(paidBill));
+
+        PaymentRequest request = new PaymentRequest(
+                bill.getBillReference(),
+                bill.getOutstandingBalance(),
+                PaymentMethod.CASH,
+                LocalDate.now(),
+                "TXN-FULL"
+        );
+
+        paymentService.recordPayment(request);
+
+        verify(emailService).sendPaymentCompleteEmail(
+                bill.getCustomer().getEmail(),
+                bill.getCustomer().getFullName(),
+                "June 2025",
+                "21,830.00"
+        );
     }
 
     @Test

@@ -41,6 +41,50 @@ public class EmailService {
         sendHtmlEmail(toEmail, "Password reset successful — WASAC & REG", html);
     }
 
+    @Async
+    public void sendBillGeneratedEmail(
+            String toEmail,
+            String customerName,
+            String billingPeriod,
+            String amountFrw,
+            String billReference
+    ) {
+        String html = emailTemplateService.billGenerated(customerName, billingPeriod, amountFrw, billReference);
+        sendBillingEmailSafely(toEmail, "Utility Bill Generated — WASAC & REG", html);
+    }
+
+    @Async
+    public void sendPaymentReceivedEmail(String toEmail, String customerName, String amountFrw, String billReference) {
+        String html = emailTemplateService.paymentReceived(customerName, amountFrw, billReference);
+        sendBillingEmailSafely(toEmail, "Payment Received — WASAC & REG", html);
+    }
+
+    @Async
+    public void sendPaymentCompleteEmail(String toEmail, String customerName, String billingPeriod, String amountFrw) {
+        String html = emailTemplateService.paymentComplete(customerName, billingPeriod, amountFrw);
+        sendBillingEmailSafely(toEmail, "Payment Complete — WASAC & REG", html);
+    }
+
+    @Async
+    public void sendBillOverdueEmail(
+            String toEmail,
+            String customerName,
+            String billReference,
+            String dueDate,
+            String outstandingFrw
+    ) {
+        String html = emailTemplateService.billOverdue(customerName, billReference, dueDate, outstandingFrw);
+        sendBillingEmailSafely(toEmail, "Bill Overdue — WASAC & REG", html);
+    }
+
+    private void sendBillingEmailSafely(String toEmail, String subject, String htmlBody) {
+        try {
+            sendHtmlEmail(toEmail, subject, htmlBody);
+        } catch (Exception e) {
+            log.error("Billing email failed for {} (subject: {})", toEmail, subject, e);
+        }
+    }
+
     private void sendHtmlEmail(String toEmail, String subject, String htmlBody) {
         try {
             MimeMessage message = mailSender.createMimeMessage();

@@ -48,6 +48,10 @@ class BillServiceTest {
     private BillingCalculator billingCalculator;
     @Mock
     private CustomerAccessGuard customerAccessGuard;
+    @Mock
+    private NotificationService notificationService;
+    @Mock
+    private EmailService emailService;
 
     @InjectMocks
     private BillService billService;
@@ -85,6 +89,13 @@ class BillServiceTest {
         assertThat(response.status()).isEqualTo(BillStatus.PENDING);
         assertThat(response.unitsConsumed()).isEqualByComparingTo("50");
         verify(billRepository).save(any(Bill.class));
+        verify(emailService).sendBillGeneratedEmail(
+                org.mockito.ArgumentMatchers.eq(customer.getEmail()),
+                org.mockito.ArgumentMatchers.eq(customer.getFullName()),
+                org.mockito.ArgumentMatchers.eq("June 2025"),
+                org.mockito.ArgumentMatchers.eq("21,240.00"),
+                org.mockito.ArgumentMatchers.anyString()
+        );
     }
 
     @Test
@@ -173,6 +184,7 @@ class BillServiceTest {
         assertThat(overdueCandidate.getPenaltyAmount()).isEqualByComparingTo("1091.50");
         assertThat(overdueCandidate.getOutstandingBalance())
                 .isEqualByComparingTo(originalOutstanding.add(BigDecimal.valueOf(1091.50)));
+        verify(notificationService).notifyBillOverdue(overdueCandidate);
     }
 
     @Test

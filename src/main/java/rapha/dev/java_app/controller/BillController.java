@@ -72,7 +72,7 @@ public class BillController {
         return billService.getOverdueBills();
     }
 
-    // Batch job: sets APPROVED past-due bills to OVERDUE and applies tariff penalty percentage.
+    // Manual trigger; same logic also runs daily via BillOverdueScheduler (notifies customers).
     @PostMapping("/mark-overdue")
     @PreAuthorize("hasAnyRole('ADMIN', 'FINANCE')")
     @Operation(summary = "Mark overdue bills and apply penalties")
