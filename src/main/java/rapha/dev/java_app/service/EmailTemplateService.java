@@ -85,20 +85,68 @@ public class EmailTemplateService {
                 "If you did not make this change, contact support immediately.");
     }
 
-    public String billNotification(String customerName, String billingPeriod, String amountFrw) {
+    public String billGenerated(String customerName, String billingPeriod, String amountFrw, String billReference) {
+        String body = """
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
+                  Dear <strong>%s</strong>,
+                </p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
+                  Your <strong>%s</strong> utility bill of <strong>%s FRW</strong> has been generated.
+                  Reference: <strong>%s</strong>.
+                </p>
+                <p style="margin:0;font-size:14px;line-height:1.6;color:%s;">
+                  Thank you for using our services.
+                </p>
+                """.formatted(TEXT_PRIMARY, customerName, TEXT_PRIMARY, billingPeriod, amountFrw, billReference, TEXT_MUTED);
+
+        return wrap("Utility bill generated", body, null);
+    }
+
+    public String paymentReceived(String customerName, String amountFrw, String billReference) {
         String body = """
                 <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
                   Dear <strong>%s</strong>,
                 </p>
                 <p style="margin:0;font-size:15px;line-height:1.6;color:%s;">
-                  Your <strong>%s</strong> utility bill of <strong>%s FRW</strong> has been successfully processed.
+                  A payment of <strong>%s FRW</strong> has been received for bill <strong>%s</strong>.
+                </p>
+                """.formatted(TEXT_PRIMARY, customerName, TEXT_PRIMARY, amountFrw, billReference);
+
+        return wrap("Payment received", body, null);
+    }
+
+    public String paymentComplete(String customerName, String billingPeriod, String amountFrw) {
+        String body = """
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
+                  Dear <strong>%s</strong>,
+                </p>
+                <p style="margin:0;font-size:15px;line-height:1.6;color:%s;">
+                  Your payment for the <strong>%s</strong> utility bill of <strong>%s FRW</strong> has been received in full.
+                  Your account is now settled.
                 </p>
                 <p style="margin:16px 0 0;font-size:14px;line-height:1.6;color:%s;">
                   Thank you for using our services.
                 </p>
                 """.formatted(TEXT_PRIMARY, customerName, TEXT_PRIMARY, billingPeriod, amountFrw, TEXT_MUTED);
 
-        return wrap("Utility bill notification", body, null);
+        return wrap("Payment complete", body, null);
+    }
+
+    public String billOverdue(String customerName, String billReference, String dueDate, String outstandingFrw) {
+        String body = """
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
+                  Dear <strong>%s</strong>,
+                </p>
+                <p style="margin:0 0 16px;font-size:15px;line-height:1.6;color:%s;">
+                  Your utility bill <strong>%s</strong> was due on <strong>%s</strong> and remains unpaid.
+                  A penalty has been applied where applicable.
+                </p>
+                <p style="margin:0;font-size:15px;line-height:1.6;color:%s;">
+                  Outstanding balance: <strong>%s FRW</strong>. Please settle your account promptly.
+                </p>
+                """.formatted(TEXT_PRIMARY, customerName, TEXT_PRIMARY, billReference, dueDate, TEXT_PRIMARY, outstandingFrw);
+
+        return wrap("Bill overdue", body, null);
     }
 
     private String otpTemplate(String title, String introHtml, String otp, int expiryMinutes, String disclaimer) {

@@ -17,6 +17,7 @@ import rapha.dev.java_app.dto.response.BillResponse;
 import rapha.dev.java_app.exception.BusinessRuleException;
 import rapha.dev.java_app.exception.ResourceNotFoundException;
 import rapha.dev.java_app.security.CustomerAccessGuard;
+import rapha.dev.java_app.util.BillingFormatUtils;
 import rapha.dev.java_app.util.EntityMapper;
 
 import java.math.BigDecimal;
@@ -33,6 +34,8 @@ public class BillService {
     private final TariffService tariffService;
     private final BillingCalculator billingCalculator;
     private final CustomerAccessGuard customerAccessGuard;
+    private final NotificationService notificationService;
+    private final EmailService emailService;
 
     @Transactional
     public BillResponse generateBill(GenerateBillRequest request) {
@@ -79,7 +82,15 @@ public class BillService {
                 .generatedDate(generatedDate)
                 .build();
 
-        return EntityMapper.toBillResponse(billRepository.save(bill));
+        Bill saved = billRepository.save(bill);
+        emailService.sendBillGeneratedEmail(
+                customer.getEmail(),
+                customer.getFullName(),
+                BillingFormatUtils.billingPeriod(saved.getBillingMonth(), saved.getBillingYear()),
+                BillingFormatUtils.formatFrw(saved.getTotalAmount()),
+                saved.getBillReference()
+        );
+        return EntityMapper.toBillResponse(saved);
     }
 
     @Transactional
@@ -150,6 +161,7 @@ public class BillService {
             applyOverduePenalty(bill);
             bill.setStatus(BillStatus.OVERDUE);
             billRepository.save(bill);
+            notificationService.notifyBillOverdue(bill);
         }
 
         return overdueCandidates.size();
